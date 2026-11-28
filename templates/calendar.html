@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+
+
+  <title>Good Samaritan Lodge Calendar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+{% block content %}
+<link rel="stylesheet" href="/static/style.css">
+  <style>
+    table {
+      border-collapse: collapse;
+      margin-top: 1em;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px;
+      text-align: center;
+      width: 36px;
+    }
+    .highlight {
+      background-color: #90caf9;
+      font-weight: bold;
+    }
+    .noday {
+      background-color: #f5f5f5;
+    }
+    form {
+      margin-bottom: 1em;
+    }
+  </style>
+  <h1>Good Samaritan Lodge Calendar</h1>
+  <h2>Select Month and Year</h2>
+<div id="eventModal" class="modal">
+  <div class="modal-content">
+    <span id="closeModal">&times;</span>
+    <h3 id="modalDate"></h3>
+    <ul id="eventList"></ul>
+</div>
+</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="month">
+      {% for m_num, m_name in months %}
+        <option value="{{ m_num }}" {% if m_num == month %}selected{% endif %}>
+          {{ m_name }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <select name="year">
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>
+          {{ y }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <button type="submit">Show</button>
+  </form>
+
+
+  {{ calendar_html | safe }}
+</br>
+  <form action="/events/events_list_mine">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Button test</button>
+</form>
+</br>
+<label for="start-date">Select a date:</label>
+<input type="date" id="start-date" min="2026-01-01" max="2026-12-31" />
+
+<script>
+  const picker = document.getElementById('start-date');
+  picker.addEventListener('change', (e) => {
+    console.log('Selected date:', e.target.value);
+  });
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("eventModal");
+    const eventList = document.getElementById("eventList");
+    const modalDate = document.getElementById("modalDate");
+    const closeModal = document.getElementById("closeModal");
+
+    document.querySelectorAll(".day-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+            const day = cell.dataset.day;
+            const events = JSON.parse(cell.dataset.events || "[]");
+
+            modalDate.textContent = "Events for day " + day;
+            eventList.innerHTML = "";
+
+            if (events.length === 0) {
+                eventList.innerHTML = "<li>No events</li>";
+            } else {
+                events.forEach(ev => {
+                    const li = document.createElement("li");
+                    li.textContent = ev;
+                    eventList.appendChild(li);
+                });
+            }
+
+            modal.style.display = "block";
+        });
+    });
+
+    closeModal.onclick = () => modal.style.display = "none";
+
+    window.onclick = (e) => {
+        if (e.target === modal) {
+            modal.style.display = "none";
+        }
+    };
+});
+</script>
+
+{% endblock %}

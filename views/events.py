@@ -1,0 +1,179 @@
+# views/events.py
+from flask import Blueprint, request, jsonify, render_template, url_for
+from flask_login import login_required, current_user
+from sqlalchemy import update
+
+from extensions import db
+from login_helpers import roles_required
+from models import Event
+from models.user import User
+from models.event import Event, VALID_STATUS_CHOICES
+from models.user import UserRole
+events_bp = Blueprint("events", __name__, url_prefix="/events")
+
+@events_bp.route("/event_create", methods=["GET", "POST"])
+@login_required
+@roles_required(UserRole.USER, UserRole.ADMIN)
+def create_event():
+
+    if request.method == "GET":
+        return f'Got to event/create by GET method'
+        #return render_template("events_add.html")
+    else:
+        #return f"yahoo, we got to the route with POST"
+
+        if request.is_json:
+            data = request.get_json()
+        else:
+            data = request.form
+
+        name = data.get("name")
+        status = data.get("status")
+        # is the status valid?
+        if not status in VALID_STATUS_CHOICES:
+            return jsonify({"error": "Invalid status code"}), 400
+        user_id = current_user.id
+        if not name:
+            return jsonify({"error": "Event name required"}), 400
+
+        new_event = Event(name=name, user_id=user_id, status=status)
+
+        try:
+            db.session.add(new_event)
+            db.session.commit()
+            return jsonify({"message": "Event created", "id": new_event.id}), 201
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({"error": "Could not save event"}), 500
+        return data
+
+@events_bp.route("/list", methods=["GET", "POST"])
+@login_required
+@roles_required(UserRole.USER, UserRole.ADMIN)
+def list_events():
+    print(f'{current_user.role=}')
+    if request.is_json:
+        data = request.get_json()
+        user_id_list = data.get("user_id_list")
+    else:
+        data = request.form
+
+    statement = db.select(Event)
+
+    if user_id_list:
+        statement = statement.where(Event.user_id.in_(user_id_list))
+
+    statement = statement.order_by(Event.user_id)
+    all_events = db.session.execute(statement).scalars().all()
+
+    for event in all_events:
+        print(event.name, event.user_id)
+
+    return render_template("events.html", all_events=all_events)
+
+@events_bp.route("/event_status_change_bulk", methods=["POST"])
+@roles_required(UserRole.ADMIN)
+def event_status_change_bulk():
+
+    '''
+    It is assumed that this request will be coming from another route, so there is little error checking.
+
+    For example, we only check that the new status is valid, but not if any record already has this status.
+
+    # A list of updates specifying the primary key ('id') and target values.
+    # sample json with updates.  Typically, will be used for bulk confirmations or cancels.
+
+
+    updated_records = [
+        {"id": 1, "status": "confirmed"},
+        {"id": 2, "status": "confirmed"},
+        {"id": 3, "status": "confirmed"},
+    ]
+    '''
+
+    data = request.get_json()
+
+    for event in data:
+        if event['status'] not in VALID_STATUS_CHOICES:
+            return jsonify({"error": "Invalid status code(s)"}), 400
+
+    # Passing the list directly to session.execute matches rows by primary key
+    try:
+        db.session.execute(update(Event), data)
+        db.session.commit()
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    return jsonify({"message": "Event status changed successfully"}), 200
+
+@events_bp.route("/event_status_change", methods=["POST"])
+@roles_required(UserRole.ADMIN)
+def event_status_change():
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form
+
+    print(data, flush=True)
+
+    status = data.get("status")
+    print(status, flush=True)
+    event_id = data.get("id")
+    print(event_id, flush=True)
+    if not status in VALID_STATUS_CHOICES:
+        return jsonify({"error": "Invalid status code"}), 400
+
+    statement = db.select(Event).where(Event.id == event_id)
+    event = db.session.execute(statement).scalars().first()
+    if event:
+        old_status = event.status
+        if old_status == status:
+            return jsonify({"message": "Event status unchanged"}), 400
+        event.status = status
+        db.session.commit()
+        return jsonify({"message": "Status Change", "Old Status": old_status, "New Status": event.status}), 200
+    else:
+        return jsonify({"error": "Event not found"}), 404
+
+
+
+@events_bp.route("/events_list_mine", methods=["GET"])
+@roles_required(UserRole.USER, UserRole.ADMIN)
+def list_join():
+
+    statement = (
+        db.select(Event)
+        .where(Event.user_id == current_user.id)
+        .order_by(Event.id)
+    )
+    all_events = db.session.execute(statement).scalars().all()
+    print(type(all_events), flush=True)
+    return render_template("events.html", all_events=all_events)
+
+    return render_template("events.html", all_events=all_events)
+
+@events_bp.route("/event_modify", methods=["GET", "POST"])
+@roles_required(UserRole.USER, UserRole.ADMIN)
+def modify_event():
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form
+
+    user_id = current_user.id
+    event_id = data.get("event_id")
+
+    if request.method == "POST":
+        name = data.get("name")
+
+    statement = db.select(Event).where(Event.id == event_id)
+    event = db.session.execute(statement).scalars().first()
+
+    if request.method == "POST" and event is not None:
+        event.name = name
+        db.session.commit()
+        return jsonify({"message": "Event updated", "name": event.name})
+
+    return jsonify(f'event.name {event.name}')
+
+

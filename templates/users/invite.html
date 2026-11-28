@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<div class="container mt-4" style="max-width: 600px;">
+
+    <h2>Invite New User</h2>
+
+    <form method="POST"
+    action="{{ url_for('users.invite_user') }}">
+
+        <input
+                type="hidden"
+                name="csrf_token"
+               value="{{ csrf_token() }}">
+    <div class="col-md-6">
+        <label for="inputFirstName" class="form-label">First Name</label>
+        <input type="text" class="form-control" id="inputFirstName">
+    </div>
+    <div class="col-md-6">
+        <label for="inputLastName" class="form-label">Last Name</label>
+        <input type="text" class="form-control" id="inputLastName">
+    </div>
+        <div class="mb-3">
+            <label class="form-label">
+                Email Address
+            </label>
+
+            <input type="email"
+                   name="email"
+                   class="form-control"
+                   required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                User Role
+            </label>
+
+            <select name="role"
+                    class="form-select">
+
+                <option value="user">User</option>
+                <option value="guest">Guest</option>
+
+            </select>
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+            Send Invitation
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

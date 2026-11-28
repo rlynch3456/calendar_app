@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+
+{% block title %}Home - My Flask App{% endblock %}
+
+{% block content %}
+
+<h1 class="mb-4">Home</h1>
+
+    {% if current_user.is_authenticated %}
+    There would be a calendar here
+    {% endif %}
+{% endblock %}

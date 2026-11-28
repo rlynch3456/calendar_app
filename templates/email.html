@@ -1,0 +1,45 @@
+
+{% extends "layout.html" %}
+
+{% block title %}User Creation - Good Samaritan{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm mt-5">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{message}}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.generate_token') }}">
+
+                    <!-- Username -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            Email
+                        </label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="email"
+                            name="email"
+                            placeholder="Enter email for new user"
+                            required
+                            autofocus>
+                    </div>
+
+                    <!-- Submit button -->
+                    <div class="d-grid">
+                        <button type="submit"
+                                class="btn btn-primary">
+                            Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

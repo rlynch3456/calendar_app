@@ -1,0 +1,73 @@
+body {
+  margin: 0;
+  padding: 1rem;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #fafafa;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  text-align: center;
+  padding: 0.75em 0;
+  aspect-ratio: 1 / 1;
+}
+
+.day-cell {
+  cursor: pointer;
+  position: relative;
+}
+
+.day-cell.has-event {
+    background-color: #ffe0e0;
+    font-weight: bold;
+}
+
+.highlight {
+  background-color: #90caf9;
+  font-weight: bold;
+}
+
+.has-event {
+  background: #fff8e1;
+}
+
+.has-event::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #ff9800;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Modal */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+  background: white;
+  margin: auto;
+  position: relative;
+  top: 20%;
+  padding: 20px;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 10px;
+}

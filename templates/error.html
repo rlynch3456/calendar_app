@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+
+{% block title %}Home - Good Samaritan{% endblock %}
+
+{% block content %}
+<h1>Error</h1>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <ul class="flashes">
+    {% for message in messages %}
+      {{ message }}</br>
+    {% endfor %}
+    </ul>
+  {% endif %}
+{% endwith %}
+
+{% endblock %}
