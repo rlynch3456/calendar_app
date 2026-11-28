@@ -15,7 +15,7 @@ def load_sample_data():
     """Load sample data into the database."""
 
     print(f"Loading sample records...")
-    new_event = Event(name="Sample Event Name", user_id = 1, status="pending")
+    new_event = Event(summary="Sample Event Name", user_id = 1, status="pending")
 
     try:
         db.session.add(new_event)

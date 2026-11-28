@@ -25,20 +25,19 @@ bcrypt.init_app(app)
 def create_app():
     #app = Flask(__name__)
 
-    # Read the environment variable; default to production for safety
+    # Read the environment variable; default to development for safety
     basedir = os.path.abspath(os.path.dirname(__file__))
     load_dotenv(os.path.join(basedir, ".env"))
-    environment = os.getenv("FLASK_ENVIRONMENT", "").lower()
-    # 1. Get the absolute path of the directory containing this file
+    environment = os.getenv("FLASK_ENVIRONMENT", "development").lower()
 
     if environment == "development":
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'data', 'app_debug.db')
-        print("Running in DEVELOPMENT mode")
+        prefix = "debug_"
     elif environment == "production":
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'data', 'app.db')
-        print("Running in PRODUCTION mode")
+        prefix = ""
     else:
         raise ValueError(f"Invalid FLASK_ENVIRONMENT: {environment}")
+
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'data', f'{prefix}app.db')
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     secret_key = os.getenv("FLASK_SECRET_KEY")
