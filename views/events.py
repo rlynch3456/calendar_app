@@ -6,36 +6,42 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from extensions import db
 from login_helpers import roles_required
-from models.event import Event, VALID_STATUS_CHOICES
+from models.event import Event, VALID_STATUS_CHOICES, EventStatus
 from models.user import UserRole
 events_bp = Blueprint("events", __name__, url_prefix="/events")
-
-@events_bp.route("/event_create", methods=["GET", "POST"])
+from utils.datetime_utils import to_database_datetime
+@events_bp.route("/event_add", methods=["GET", "POST"])
 @login_required
 @roles_required(UserRole.USER, UserRole.ADMIN)
-def create_event():
+def event_add():
 
     if request.method == "GET":
-        return f'Got to event/create by GET method'
-        #return render_template("events_add.html")
+        return render_template("event_add.html")
     else:
-        #return f"yahoo, we got to the route with POST"
 
         if request.is_json:
             data = request.get_json()
         else:
             data = request.form
 
+        summary = data.get("event_summary")
         name = data.get("name")
-        status = data.get("status")
-        # is the status valid?
-        if not status in VALID_STATUS_CHOICES:
-            return jsonify({"error": "Invalid status code"}), 400
+        email = data.get("email")
+        phone = data.get("phone")
+        date = data.get("date")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+        status = EventStatus.PENDING# is the status valid?
         user_id = current_user.id
-        if not name:
-            return jsonify({"error": "Event name required"}), 400
 
-        new_event = Event(summary=name, user_id=user_id, status=status)
+        new_event = Event(summary, status, user_id, date, start_time, end_time)
+        new_event.contact_name = name
+        new_event.contact_email = email
+        print(f'contact_name: {new_event.contact_name}')
+        new_event.contact_phone = phone
+
+        db.session.add(new_event)
+        db.session.commit()
 
         try:
             db.session.add(new_event)

@@ -1,18 +1,90 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
-<form action="/events/add" method="POST">
-    <label for="username">Username:</label>
-    <input type="text" id="username" name="username" required>
+{% extends "layout.html" %}
 
-    <label for="email">Email:</label>
-    <input type="email" id="email" name="email" required>
 
+  <title>Good Samaritan Lodge Calendar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+{% block content %}
+<h3>Add Event Request</h3>
+</br>
+    <script>
+      const picker = document.getElementById('start-date');
+      picker.addEventListener('change', (e) => {
+        console.log('Selected date:', e.target.value);
+      });
+    </script>
+<form action="/events/event_add" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="event_summary">Event Name:</label>
+    <input type="text" id="event_summary" name="event_summary" required>
+    (Add Rental, Blood Drive, OES as prefix as appropriate)</br>
+    <label for="name">Contact Name:</label>
+    <input type="name" id="name" name="name" required></br>
+    <label for="email">Contact Email:</label>
+    <input type="email" id="email" name="email" required></br>
+    <label for="phone">Contact Phone:</label>
+    <input type="text" id="phone" name="phone" required></br>
+    <label for="date">Date:</label>
+    <input type="date" id="date" name="date" required>
+
+    <label for="start_time">Start Time:</label>
+    <select id="start_time" name="start_time" class="time-picker"></select>
+
+    <label for="end_time">End Time:</label>
+    <select id="end_time" name="end_time" class="time-picker"></select>
+
+<script>
+  const startSelect = document.getElementById('start-time');
+  const endSelect = document.getElementById('end-time');
+  const pickers = document.querySelectorAll('.time-picker');
+
+  const startMinutes = 8 * 60;  // 8:00 AM
+  const endMinutes = 23 * 60;   // 11:00 PM
+  const step = 30;
+
+  // 1. Populate all dropdowns with the .time-picker class
+  pickers.forEach(select => {
+    for (let totalMins = startMinutes; totalMins <= endMinutes; totalMins += step) {
+      const hour24 = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+
+      const period = hour24 >= 12 ? 'PM' : 'AM';
+      const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+
+      const label = `${hour12}:${String(mins).padStart(2, '0')} ${period}`;
+      const value = `${String(hour24).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+      select.add(new Option(label, value));
+    }
+  });
+
+  // 2. Disable invalid end times whenever start time changes
+  function updateEndTimes() {
+    const selectedStart = startSelect.value;
+    let firstValidIndex = -1;
+
+    Array.from(endSelect.options).forEach((option, index) => {
+      // Since values are 24-hour "HH:mm", standard string comparison works
+      const isInvalid = option.value <= selectedStart;
+      option.disabled = isInvalid;
+
+      if (!isInvalid && firstValidIndex === -1) {
+        firstValidIndex = index;
+      }
+    });
+
+    // Auto-advance end time if current selection became invalid
+    if (endSelect.value <= selectedStart && firstValidIndex !== -1) {
+      endSelect.selectedIndex = firstValidIndex;
+    }
+  }
+
+  startSelect.addEventListener('change', updateEndTimes);
+  updateEndTimes(); // Run once on page load
+</script>
+
+    </br>
     <button type="submit">Submit</button>
 </form>
-</body>
-</html>
+{%endblock%}
