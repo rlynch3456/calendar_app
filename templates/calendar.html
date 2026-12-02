@@ -60,14 +60,7 @@
 
 
   {{ calendar_html | safe }}
-</br>
-  <form action="/events/events_list_mine">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button type="submit">Button test</button>
-</form>
-</br>
-<label for="start-date">Select a date:</label>
-<input type="date" id="start-date" min="2026-01-01" max="2026-12-31" />
+
 
 <script>
   const picker = document.getElementById('start-date');

@@ -28,7 +28,7 @@
                     {% for event in all_events %}
                     <tr>
                         <td>{{ event.id }}</td>
-                        <td>{{ event.name }}</td>
+                        <td>{{ event.summary }}</td>
 
                         <td>
                             <span class="badge {{ status_colors.get(event.status, 'bg-secondary') }}">

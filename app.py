@@ -1,5 +1,5 @@
 from flask import redirect, url_for
-from extensions import db, login_manager, bcrypt, csrf
+from extensions import db, login_manager, bcrypt, csrf, cal
 import os
 from views.events import events_bp
 from views.users import users_bp
@@ -52,7 +52,20 @@ def create_app():
     # Bind the SQLAlchemy instance to this specific app context
     db.init_app(app)
 
+    env = os.getenv("FLASK_ENVIRONMENT", "")
+    if env == "development":
+        prefix = "debug_"
+    else:
+        prefix = ""
 
+    url = os.getenv(f"{prefix}ICS_URL", "")
+    username = os.getenv(f"{prefix}CALENDAR_USERNAME", "")
+    password = os.getenv(f"{prefix}CALENDAR_PASSWORD", "")
+
+    try:
+        cal.init_cal(url, username, password)
+    except Exception as e:
+        print(f'Exception: {e}')
     # Import models within the app context so db.create_all() can see them
 
     login_manager.init_app(app)
