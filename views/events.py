@@ -62,7 +62,7 @@ def event_confirm(event):
 def event_add():
 
     if request.method == "GET":
-        return render_template("event_add.html", action="event_add")
+        return render_template("event_add_modify.html", action="event_add")
     else:
 
         if request.is_json:
