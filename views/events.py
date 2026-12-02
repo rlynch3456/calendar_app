@@ -2,7 +2,7 @@
 import json
 import sys
 
-from flask import Blueprint, request, jsonify, render_template
+from flask import Blueprint, request, jsonify, render_template, flash
 from flask_login import login_required, current_user
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
@@ -40,8 +40,8 @@ def send_email(event, message:str):
         Contact Phone: {event_data.get('contact_phone')}</br>
         Cost: {event_data.get('cost')}</br>
         Date: {event_data.get('date')}</br>
-        Start Time: {event_data.get('dtstart')}</br>
-        End Time: {event_data.get('dtend')}</br></br>
+        Start Time: {event_data.get('dtstart').strftime("%I:%M %p").lstrip("0")}</br>
+        End Time: {event_data.get('dtend').strftime("%I:%M %p").lstrip("0")}</br></br>
         This request has been sent to the administrator, you will receive confirmation of status change.
         </p>
       </body>
@@ -75,18 +75,18 @@ def event_add():
         email = data.get("email")
         phone = data.get("phone")
         date = data.get("date")
-        date_dt = datetime.fromisoformat(date)
+        print(f'{date=}', flush=True)
         start_time = data.get("start_time")
-        dt = datetime.strptime(start_time, "%H:%M")
-        start_time_12 = dt.strftime("%I:%M %p").lstrip("0")
+        print(f'{start_time=}', flush=True)
         end_time = data.get("end_time")
-        dt = datetime.strptime(end_time, "%H:%M")
-        end_time_12 = dt.strftime("%I:%M %p").lstrip("0")
         status = EventStatus.PENDING# is the status valid?
         user_id = current_user.id
         cost = data.get("cost")
 
-        new_event = Event(summary, status, user_id, date, start_time_12, end_time_12)
+        start_dt = datetime.fromisoformat(f'{date}T{start_time}')
+        print(f'{start_dt=}', flush=True)
+        end_dt = datetime.fromisoformat(f'{date}T{end_time}')
+        new_event = Event(summary, status, user_id, date, start_dt, end_dt)
         new_event.contact_name = name
         new_event.contact_email = email
         new_event.contact_phone = phone
@@ -98,6 +98,18 @@ def event_add():
         # as a test, upload to the calendar.  This will be done when status is changed
         dt = datetime.fromisoformat(date)
 
+        # let's do some error checking
+        error = False
+        if not new_event.contact_email == "":
+            error_email, str = my_email.validate_email(new_event.contact_email)
+            if error_email == False:
+                flash(f"{new_event.contact_email} {str}")
+                error = True
+        if not end_dt >= start_dt:
+            flash(f"end time {end_dt.strftime("%H:%M %p")} is earlier than start time {start_dt.strftime("%H:%M %p")}")
+            error = True
+        if error:
+            return render_template("error.html")
 
         parsed_time = time.fromisoformat(start_time)
         full_start_dt = datetime.combine(dt.date(), parsed_time).astimezone(ZoneInfo("UTC"))
