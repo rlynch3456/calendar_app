@@ -1,6 +1,8 @@
 # models/event.py
 from extensions import db
 import enum
+import json
+from extensions import cal
 
 class Event(db.Model):
     __tablename__ = "events"
@@ -30,13 +32,29 @@ class Event(db.Model):
         self.dtstart = dtstart
         self.dtend = dtend
         self.date = date
-        
-
 
 
     def __str__(self):
         props = ", ".join(f"{k}={v}" for k, v in vars(self).items())
         return f"{self.__class__.__name__}({props})"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "summary": self.summary,
+            "status": self.status,
+            "user_id": self.user_id,
+            "dtstart": self.dtstart,
+            "dtend": self.dtend,
+            "date": self.date,
+            "previous_status": self.previous_status,
+            "previous_dtstart": self.previous_dtstart,
+            "previous_dtend": self.previous_dtend,
+            "cost": self.cost,
+            "contact_name": self.contact_name,
+            "contact_email": self.contact_email,
+            "contact_phone": self.contact_phone
+        }
 
 
 

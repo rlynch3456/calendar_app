@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+
+{% block title %}Home - My Flask App{% endblock %}
+
+{% block content %}
+
+
+        <p>{{message}}</p>
+        <p>
+        Summary: {{event_data.summary}}</br>
+        Contact Name: {{event_data.contact_name}}</br>
+        Contact Email: {{event_data.contact_email}}</br>
+        Contact Phone: {{event_data.contact_phone}}</br>
+        Cost: {{event_data.cost}}</br>
+        Date: {{event_data.date}}</br>
+        Start Time: {{event_data.dtstart}}</br>
+        End Time: {{event_data.dtend}}</br></br>
+        This request has been sent to the administrator, you will receive confirmation of status change.
+        </p>
+{% endblock %}
