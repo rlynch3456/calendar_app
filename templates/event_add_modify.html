@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
 {% block content %}
-<h3>Add Event Request</h3>
+<h3>{{method}} Event Request</h3>
 </br>
     <script>
       const picker = document.getElementById('start-date');
@@ -13,8 +13,9 @@
         console.log('Selected date:', e.target.value);
       });
     </script>
-<form action="/events/{{action}}" method="POST">
+<form action={{ url_for(action)}} method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="event_id" value="{{ event.id }}">
 
     <table>
         <tr>
@@ -22,7 +23,7 @@
                 <label for="event_summary">Event Name:</label>
             </td>
             <td>
-                <input type="text" id="event_summary" name="event_summary" required>
+                <input type="text" id="event_summary" name="event_summary" required value="{{event.summary}}"><span style="color: red;"> * </span>
                 (Add Rental, Blood Drive, OES as prefix as appropriate)
             </td>
         </tr>
@@ -31,7 +32,7 @@
                 <label for="name">Contact Name:</label>
             </td>
             <td>
-                <input type="name" id="name" name="name" required>
+                <input type="name" id="name" name="name" required value="{{event.contact_name}}"><span style="color: red;"> * </span>
             </td>
         </tr>
         <tr>
@@ -39,7 +40,7 @@
                 <label for="email">Contact Email:</label>
             </td>
             <td>
-                <input type="email" id="email" name="email"> Helpful, but not required.
+                <input type="email" id="email" name="email" value="{{event.contact_email}}"> Helpful, but not required.
             </td>
         </tr>
         <tr>
@@ -47,7 +48,7 @@
                 <label for="phone">Contact Phone:</label>
             </td>
             <td>
-                <input type="text" id="phone" name="phone" required>
+                <input type="text" id="phone" name="phone" required value="{{event.contact_phone}}"><span style="color: red;"> * </span>
             </td>
         </tr>
         <tr>
@@ -55,7 +56,7 @@
                 <label for="cost">Cost:</label>
             </td>
             <td>
-                <input type="text" id="cost" name="cost">
+                <input type="text" id="cost" name="cost" value="{{event.cost}}">
             </td>
         </tr>
         <tr>
@@ -63,7 +64,7 @@
                 <label for="date">Date:</label>
             </td>
             <td>
-                <input type="date" id="date" name="date" required>
+                <input type="date" id="date" name="date" required><span style="color: red;"> * </span>
             </td>
         </tr>
         <tr>
@@ -71,7 +72,7 @@
                 <label for="start_time">Start Time:</label>
             </td>
             <td>
-                <select id="start_time" name="start_time" class="time-picker"></select>
+                <select id="start_time" name="start_time" class="time-picker"></select><span style="color: red;"> * </span>
             </td>
         </tr>
         <tr>
@@ -79,11 +80,55 @@
                 <label for="end_time">End Time:</label>
             </td>
             <td>
-                <select id="end_time" name="end_time" class="time-picker"></select>
+                <select id="end_time" name="end_time" class="time-picker"></select><span style="color: red;"> * </span>
             </td>
         </tr>
 
     </table>
+    <span style="color: red;"> * Indicates a required field.</span>
+<script>
+
+  function setDateInputValue(inputId, dtString) {
+    if (!dtString) return;
+
+    // Extracts "2026-12-23" from "2026-12-23 08:30:00"
+    const datePart = dtString.split(" ")[0];
+    const dateInput = document.getElementById(inputId);
+
+    if (dateInput) {
+      dateInput.value = datePart;
+    }
+  }
+
+  function setTimePickerValue(selectId, dtString) {
+    if (!dtString || !dtString.includes(" ")) return;
+
+    const [rawHours, minutes] = dtString.split(" ")[1].split(":");
+    const hours24 = parseInt(rawHours, 10);
+    const ampm = hours24 >= 12 ? "PM" : "AM";
+    const hours12 = (hours24 % 12) || 12;
+
+    const targetText = `${hours12}:${minutes} ${ampm}`;
+    const selectElement = document.getElementById(selectId);
+    if (!selectElement) return;
+
+    for (const option of selectElement.options) {
+      if (option.text.trim().toLowerCase() === targetText.toLowerCase()) {
+        selectElement.value = option.value;
+        selectElement.dispatchEvent(new Event("change", { bubbles: true }));
+        break;
+      }
+    }
+  }
+
+  window.addEventListener("load", () => {
+    setDateInputValue("date", "{{ event.dtstart }}");
+    setTimePickerValue("start_time", "{{ event.dtstart }}");
+    setTimePickerValue("end_time", "{{ event.dtend }}");
+  });
+
+
+</script>
 
 
 
@@ -159,6 +204,6 @@
 </script>
 
     </br>
-    <button type="submit">Submit</button>
+    <button type="submit" >Submit</button>
 </form>
 {%endblock%}

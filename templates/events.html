@@ -5,13 +5,15 @@
 
 {% block content %}
 
-<h1 class="mb-4">Events</h1>
-
 <div class="card shadow-sm">
-    <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">Event List</h5>
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">My Events</h5>
     </div>
-
+                                <form action="{{ url_for('events.events_list_mine')}}" method="POST" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-primary btn-sm" value="show_mine" name="action">Show My Events</button>
+                                <button type="submit" class="btn btn-primary btn-sm" value="show_all" name="action">Show All Events</button>
+                            </form>
     <div class="card-body">
 
         <div class="table-responsive">
@@ -19,8 +21,11 @@
                 <thead class="table-dark">
                     <tr>
                         <th>ID</th>
-                        <th>Name</th>
+                        <th>Summary</th>
+                        <th>Date</th>
                         <th>Status</th>
+                        <th></th>
+                        <th></th>
                     </tr>
                 </thead>
 
@@ -29,12 +34,37 @@
                     <tr>
                         <td>{{ event.id }}</td>
                         <td>{{ event.summary }}</td>
-
+                        <td>{{event.dtstart.strftime("%B %d, %Y")}}</td>
                         <td>
                             <span class="badge {{ status_colors.get(event.status, 'bg-secondary') }}">
                                 {{ event.status }}
                             </span>
                         </td>
+                        <td>
+                            {% if event.user_id == user_id %}
+                            <form action="{{ url_for('events.event_modify')}}" method="GET" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="event_id" value="{{ event.id }}">
+                                <button type="submit" class="btn btn-primary btn-sm">Modify</button>
+                            </form>
+                            {%endif%}
+
+
+                        </td>
+                        <td>
+                            {% if event.status and event.status.strip()|lower == "confirmed"  %}
+
+
+                            <form action="{{ url_for('events.event_cancel')}}" method="POST" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="event_id" value="{{ event.id }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Cancel Permanently</button>
+                            </form>
+
+
+                           {% endif %}
+                        </td>
+
                     </tr>
                     {% else %}
                     <tr>

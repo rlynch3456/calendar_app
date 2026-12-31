@@ -15,6 +15,10 @@
         Date: {{event_data.date}}</br>
         Start Time: {{event_data.dtstart.strftime("%I:%M %p").lstrip("0")}}</br>
         End Time: {{event_data.dtend.strftime("%I:%M %p").lstrip("0")}}</br></br>
-        This request has been sent to the administrator, you will receive confirmation of status change.
+        {% if event_data.status == "pending" %}
+                This request has been sent to the administrator, you will receive confirmation of status change.
+        {% else %}
+                Your changes have been saved.  Only date and/or time changes require approval of the administrator.
+        {% endif %}
         </p>
 {% endblock %}
