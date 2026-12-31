@@ -5,6 +5,7 @@ from views.events import events_bp
 from views.users import users_bp
 from views.main import main_bp
 from views.calendar_view import calendar_bp
+from views.admin import admin_bp
 from models.user import User
 from datetime import timedelta
 import argparse
@@ -80,6 +81,7 @@ def create_app():
     app.register_blueprint(users_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(calendar_bp)
+    app.register_blueprint(admin_bp)
 
     @app.context_processor
     def inject_status_colors():

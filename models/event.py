@@ -20,6 +20,7 @@ class Event(db.Model):
     contact_email = db.Column(db.String(100), nullable=True)
     contact_phone = db.Column(db.String(100), nullable=True)
     cost = db.Column(db.Integer, nullable=True)
+    url = db.Column(db.String(100), nullable=True)
 
 
 
@@ -45,7 +46,6 @@ class Event(db.Model):
             "user_id": self.user_id,
             "dtstart": self.dtstart,
             "dtend": self.dtend,
-            "date": self.date,
             "previous_status": self.previous_status,
             "previous_dtstart": self.previous_dtstart,
             "previous_dtend": self.previous_dtend,

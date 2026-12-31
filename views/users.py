@@ -46,6 +46,11 @@ def add_user(username, password, first_name, last_name, email):
 
     return
 
+@users_bp.route("/user_status")
+def user_status():
+    return current_user.role
+
+
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
     #print("LOGIN ROUTE REACHED:", request.method, flush=True)

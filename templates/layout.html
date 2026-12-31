@@ -29,10 +29,15 @@
 
             <div class="navbar-nav">
                 {% if current_user.is_authenticated %}
-                <a class="nav-link" href="{{ url_for('events.events_list_mine') }}">
-                    My Events
-                </a>
-            {%endif%}
+                    <a class="nav-link" href="{{ url_for('events.events_list_mine') }}">
+                        My Events
+                    </a>
+                {%endif%}
+                {% if current_user.role == "admin" %}
+                    <a class="nav-link" href="{{ url_for('admin.list_events') }}">
+                        All Events
+                    </a>
+                {% endif %}
                 {% if not current_user.is_authenticated %}
                 <a class="nav-link" href="{{ url_for('users.login') }}">
                     Login

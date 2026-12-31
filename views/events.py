@@ -1,6 +1,4 @@
 # views/events.py
-import json
-import sys
 
 from flask import Blueprint, request, jsonify, render_template, flash
 from flask_login import login_required, current_user
@@ -9,52 +7,39 @@ from sqlalchemy.exc import SQLAlchemyError
 from extensions import my_email
 from extensions import db
 from login_helpers import roles_required
+
 from models.event import Event, VALID_STATUS_CHOICES, EventStatus
 from models.user import UserRole
-events_bp = Blueprint("events", __name__, url_prefix="/events")
-from datetime import datetime, time
+from datetime import datetime
 from extensions import cal
-from zoneinfo import ZoneInfo
+from models.user import User
 
-def send_email(event, message:str):
-    """
-    Send an email about the event taking into account the status
-    :param event:
-    :return:
-    """
-    event_data = event.to_dict()
-    print(event_data, flush=True)
-    to_list = []
-    to_list.append(repr(current_user.email).strip("'\""))
-    to_list.append(repr(event_data.get('contact_email')).strip("'\""))
-    html_body = f"""\
-    <!DOCTYPE html>
-    <html>
-      <body style="font-family: Arial, sans-serif; color: #333333; line-height: 1.6;">
-        <h2 style="color: #0056b3;">Good day,</h2>
-        <p>{message}</p>
-        <p>
-        Summary: {event_data.get('summary')}</br>
-        Contact Name: {event_data.get('contact_name')}</br>
-        Contact Email: {event_data.get('contact_email')}</br>
-        Contact Phone: {event_data.get('contact_phone')}</br>
-        Cost: {event_data.get('cost')}</br>
-        Date: {event_data.get('date')}</br>
-        Start Time: {event_data.get('dtstart').strftime("%I:%M %p").lstrip("0")}</br>
-        End Time: {event_data.get('dtend').strftime("%I:%M %p").lstrip("0")}</br></br>
-        This request has been sent to the administrator, you will receive confirmation of status change.
-        </p>
-      </body>
-    </html>
-    """
-    my_email.create_and_send_email("test email", {"To": to_list}, html_body)
+events_bp = Blueprint("events", __name__, url_prefix="/events")
 
-def event_confirm(event):
-    """
-    Confirm an event, add to calendar, update database, and send confirmation email.
-    :param event:
-    :return:
-    """
+@events_bp.route("/event_cancel", methods=["POST"])
+def event_cancel():
+    event_id = request.form.get("event_id")
+
+    #statement = db.select(Event).where(Event.id == event_id)
+    statement = (
+        db.select(Event, User.first_name)
+        .outerjoin(User, Event.user_id == User.id).where(Event.id == event_id)
+    )
+    result = db.session.execute(statement).first()
+    event, first_name = result
+
+    event.status = EventStatus.PENDING_CANCELED
+    db.session.commit()
+
+    subject = "Event Cancellation Request"
+    greeting = f'Good day {first_name},'
+
+    status = 'Status: Cancellation Request. Your request has been sent to the administrator.'
+
+    my_email.send_email(event, subject, greeting, status)
+
+    return render_template("event_confirmation.html", event_data=event)
+
 
 @events_bp.route("/event_add", methods=["GET", "POST"])
 @login_required
@@ -62,7 +47,22 @@ def event_confirm(event):
 def event_add():
 
     if request.method == "GET":
-        return render_template("event_add_modify.html", action="event_add")
+
+        # Let's create an empty dictionary to send to the html page
+        event = {
+            "id": "",
+            "summary": "",
+            "status": "",
+            "user_id": "",
+            "dtstart": "",
+            "dtend": "",
+            "cost": "",
+            "contact_name": "",
+            "contact_email": "",
+            "contact_phone": ""
+
+        }
+        return render_template("event_add_modify.html", event=event, action="events.event_add")
     else:
 
         if request.is_json:
@@ -75,35 +75,32 @@ def event_add():
         email = data.get("email")
         phone = data.get("phone")
         date = data.get("date")
-        print(f'{date=}', flush=True)
         start_time = data.get("start_time")
-        print(f'{start_time=}', flush=True)
         end_time = data.get("end_time")
         status = EventStatus.PENDING# is the status valid?
         user_id = current_user.id
         cost = data.get("cost")
 
-        start_dt = datetime.fromisoformat(f'{date}T{start_time}')
-        print(f'{start_dt=}', flush=True)
-        end_dt = datetime.fromisoformat(f'{date}T{end_time}')
-        new_event = Event(summary, status, user_id, date, start_dt, end_dt)
+        start_dt = end_dt = None #quiet warnings
+        if start_time is not None and end_time is not None and date is not None:
+            start_dt = datetime.fromisoformat(f'{date}T{start_time}')
+            end_dt = datetime.fromisoformat(f'{date}T{end_time}')
+            new_event = Event(summary, status, user_id, date, start_dt, end_dt)
         new_event.contact_name = name
         new_event.contact_email = email
         new_event.contact_phone = phone
         new_event.cost = cost
-        #db.session.add(new_event)
-        #db.session.commit()
-
 
         # as a test, upload to the calendar.  This will be done when status is changed
-        dt = datetime.fromisoformat(date)
+        if date is not None:
+            dt = datetime.fromisoformat(date)
 
         # let's do some error checking
         error = False
         if not new_event.contact_email == "":
-            error_email, str = my_email.validate_email(new_event.contact_email)
-            if error_email == False:
-                flash(f"{new_event.contact_email} {str}")
+            error_email, string = my_email.validate_email(new_event.contact_email)
+            if not error_email:
+                flash(f"{new_event.contact_email} {string}")
                 error = True
         if not end_dt >= start_dt:
             flash(f"end time {end_dt.strftime("%H:%M %p")} is earlier than start time {start_dt.strftime("%H:%M %p")}")
@@ -111,35 +108,29 @@ def event_add():
         if error:
             return render_template("error.html")
 
-        parsed_time = time.fromisoformat(start_time)
-        full_start_dt = datetime.combine(dt.date(), parsed_time).astimezone(ZoneInfo("UTC"))
-        parsed_time = time.fromisoformat(end_time)
-        full_end_dt = datetime.combine(dt.date(), parsed_time).astimezone(ZoneInfo("UTC"))
-        desc = f'Contact Info {name}, {email}, {phone}\nCost:{cost}'
         new_event.date = dt.strftime("%B %d, %Y")
-        url = cal.create_event(summary, full_start_dt, full_end_dt, desc)
 
         try:
-            new_event.url = url
+            #new_event.url = url
             db.session.add(new_event)
             db.session.commit()
-            # let's send a test email
+
+
+            status = 'This request has been sent to the administrator, you will receive confirmation of status change.'
+            subject = "Booking request confirmation"
             message = 'Thank you for your booking request, you will find the details below.'
-            send_email(new_event, message)
+            my_email.send_email(new_event, subject, message, status)
 
             return render_template("event_confirmation.html", event_data=new_event, message=message)
         except SQLAlchemyError as e:
             db.session.rollback()
-            return jsonify({"error": "Could not save event"}), 500
-
-
-
+            return jsonify({"error": f"Could not save event: {e}"}), 500
 
 @events_bp.route("/list", methods=["GET", "POST"])
 @login_required
 @roles_required(UserRole.USER, UserRole.ADMIN)
 def list_events():
-    print(f'{current_user.role=}')
+
     if request.is_json:
         data = request.get_json()
         user_id_list = data.get("user_id_list")
@@ -149,7 +140,7 @@ def list_events():
     statement = db.select(Event)
 
     if user_id_list:
-        statement = statement.where(Event.user_id.in_(user_id_list))
+        statement = statement.where(Event.user_id.in_(user_id_list)).where(Event.status != "canceled")
 
     statement = statement.order_by(Event.user_id)
     all_events = db.session.execute(statement).scalars().all()
@@ -252,42 +243,121 @@ def event_status_change():
         return jsonify({"error": "Event not found"}), 404
 
 
-
-@events_bp.route("/events_list_mine", methods=["GET"])
+@events_bp.route("/events_list_mine", methods=["GET", "POST"])
 @roles_required(UserRole.USER, UserRole.ADMIN)
 def events_list_mine():
 
+
+
+
+
     statement = (
         db.select(Event)
-        .where(Event.user_id == current_user.id)
+        .where(Event.status != "canceled" )
         .order_by(Event.id)
     )
+    if request.method == 'POST':
+        clicked_button = request.form.get('action')
+        if clicked_button == 'show_mine':
+            statement = statement.where(Event.user_id == current_user.id)
+
     all_events = db.session.execute(statement).scalars().all()
     print(type(all_events), flush=True)
-    return render_template("events.html", all_events=all_events)
+    return render_template("events.html", all_events=all_events, user_id=current_user.id)
 
 @events_bp.route("/event_modify", methods=["GET", "POST"])
 @roles_required(UserRole.USER, UserRole.ADMIN)
-def modify_event():
+def event_modify():
     if request.is_json:
         data = request.get_json()
     else:
         data = request.form
 
     user_id = current_user.id
-    event_id = data.get("event_id")
+    print(f"{request=}", flush=True)
+
+    if request.method == "GET":
+        event_id = request.args.get('event_id')
+        print(f"{event_id=}", flush=True)
+        statement = db.select(Event).where(Event.id == event_id)
+        event = db.session.execute(statement).scalars().first()
+        print(f"{event.dtstart=}", flush=True)
+        return render_template("event_add_modify.html", event=event, method="Modify", action="events.event_modify")
 
     if request.method == "POST":
-        name = data.get("name")
+        event_id = request.form.get("event_id")
 
-    statement = db.select(Event).where(Event.id == event_id)
-    event = db.session.execute(statement).scalars().first()
+        # get the event and make updates
+        statement = db.select(Event).where(Event.id == event_id)
+        event = db.session.execute(statement).scalars().first()
 
-    if request.method == "POST" and event is not None:
-        event.name = name
-        db.session.commit()
-        return jsonify({"message": "Event updated", "name": event.name})
+        # grab the form data
+        summary = request.form.get("event_summary")
+        contact_name = request.form.get("name")
+        contact_email = request.form.get("email")
+        contact_phone = request.form.get("phone")
+        cost = request.form.get("cost")
+        date = data.get("date")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+        start_dt = datetime.fromisoformat(f'{date}T{start_time}')
+        end_dt = datetime.fromisoformat(f'{date}T{end_time}')
 
-    return jsonify(f'event.name {event.name}')
+        changed = False
+        cal_event_changed = False
+        admin_required = False  # only a change in date or time requires admin approval
+
+        # let's see if anything changed
+        if event.summary != summary and summary != "":
+            event.summary = summary
+            changed = True
+            cal_event_changed = True
+        if event.contact_name != contact_name and contact_name != "":
+            event.contact_name = contact_name
+            changed = True
+        if event.contact_email != contact_email and contact_email != "":
+            event.contact_email = contact_email
+            changed = True
+        if event.contact_phone != contact_phone and contact_phone!= "":
+            event.contact_phone = contact_phone
+            changed = True
+        if event.cost != cost and cost != "":
+            event.cost = cost
+            changed = True
+
+        if cal_event_changed:
+            # update on calendar, only the summary is on the calendar
+            cal_event = cal.get_event(event.url)
+            with cal_event.edit_icalendar_component() as comp:
+                comp["SUMMARY"] = summary
+
+        # now let's see if the datetime changed.  This is treated a bit differently
+        if start_dt != "":
+            if event.dtstart != start_dt:
+                event.previous_dtstart = event.dtstart
+                event.dtstart = start_dt
+                changed = True
+                event.status = "modified"
+                admin_required = True
+
+        if end_dt != "":
+            if event.dtend != end_dt:
+                event.previous_dtend = event.dtend
+                event.dtend = end_dt
+                changed = True
+                event.status = "modified"
+                admin_required = True
+
+        if changed:
+            db.session.commit()
+            return render_template("event_confirmation.html", event_data=event)
+
+
+    #if request.method == "POST" and event is not None:
+    #    event.name = name
+    #    db.session.commit()
+    #    return jsonify({"message": "Event updated", "name": event.name})
+
+        return jsonify(f'{event_id=}')
 
 

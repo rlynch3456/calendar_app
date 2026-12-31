@@ -1,0 +1,91 @@
+
+{% extends "layout.html" %}
+
+{% block title %}Home - Good Samaritan{% endblock %}
+
+{% block content %}
+
+
+
+
+    <table>
+        <tr>
+            <td>
+                Event Name: {{event.summary}}
+            </td>
+        </tr>
+        <tr>
+            <td>
+                Contact Name: {{event.contact_name}}
+            </td>
+            </tr>
+        <tr>
+            <td>
+                Contact Email: {{event.contact_email}}
+            </tr>
+        <tr>
+            <td>
+                Contact Phone: {{event.contact_phone}}
+            </td>
+            </tr>
+        <tr>
+            <td>
+                Cost: {{event.cost}}
+            </td>
+            </tr>
+        <tr>
+            <td>
+                Date: {{event.dtstart.strftime("%B %d, %Y")}}
+            </td>
+            <td>
+                {% if event.previous_dtstart != None and event.previous_dtstart.date() != event.dtstart.date() %}
+                Previous Date: {{event.previous_dtstart.strftime("%B %d, %Y")}}
+                {%endif%}
+            </td>
+        </tr>
+        <tr>
+            <td>
+                Start Time: {{event.dtstart.strftime("%I:%M %p").lstrip("0")}}
+            </td>
+            <td>
+                {% if event.previous_dtstart != None and event.previous_dtstart != "" %}
+                Previous Start Time: {{event.previous_dtstart.strftime("%I:%M %p").lstrip("0")}}
+                {%endif%}
+            </td>
+        </tr>
+        <tr>
+            <td>
+                End Time: {{event.dtend.strftime("%I:%M %p").lstrip("0")}}
+            </td>
+            <td>
+                {% if event.previous_dtend != None and event.previous_dtend != "" %}
+                Previous End Time: {{event.dtend.strftime("%I:%M %p").lstrip("0")}}
+                {%endif%}
+            </td>
+        </tr>
+        <tr>
+            <td>
+                Event Status: {{ event.status }}
+            </td>
+        </tr>
+
+    </table>
+    <form action="{{ url_for('admin.' + action_route) }}" method="POST" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="event_id" value = {{event_id}}>
+        <button type="submit" class="btn btn-primary btn-sm">{{action_name}}</button>
+    </form>
+    {% if event.status == "confirmed" %}
+        <form action="{{ url_for('events.event_modify') }}" method="GET" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="event_id" value = {{event_id}}>
+            <button type="submit" class="btn btn-primary btn-sm">Modify</button>
+        </form>
+        <form action="{{ url_for('events.event_cancel') }}" method="POST" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="event_id" value = {{event_id}}>
+            <button type="submit" class="btn btn-primary btn-sm">Cancel</button>
+        </form>
+    {% endif %}
+
+{% endblock %}
