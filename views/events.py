@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from extensions import my_email
 from extensions import db
 from login_helpers import roles_required
-
+from zoneinfo import ZoneInfo
 from models.event import Event, VALID_STATUS_CHOICES, EventStatus
 from models.user import UserRole
 from datetime import datetime
@@ -81,10 +81,11 @@ def event_add():
         user_id = current_user.id
         cost = data.get("cost")
 
+        tz = ZoneInfo("America/New_York")
         start_dt = end_dt = None #quiet warnings
         if start_time is not None and end_time is not None and date is not None:
-            start_dt = datetime.fromisoformat(f'{date}T{start_time}')
-            end_dt = datetime.fromisoformat(f'{date}T{end_time}')
+            start_dt = datetime.fromisoformat(f'{date}T{start_time}').replace(tzinfo=tz)
+            end_dt = datetime.fromisoformat(f'{date}T{end_time}').replace(tzinfo=tz)
             new_event = Event(summary, status, user_id, date, start_dt, end_dt)
         new_event.contact_name = name
         new_event.contact_email = email

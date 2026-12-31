@@ -71,7 +71,7 @@ def calendar_view():
     num_days = monthrange(year, month)[1]
     events = cal.find_events(
         start = datetime(year, month, 1, 0, 0),
-        end = datetime(year, month, num_days, 0, 0)
+        end = datetime(year, month, num_days, 23, 59)
     )
     print("From calendar view")
 
