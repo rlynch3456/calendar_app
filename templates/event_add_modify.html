@@ -13,79 +13,52 @@
         console.log('Selected date:', e.target.value);
       });
     </script>
-<form action={{ url_for(action)}} method="POST">
+<form class="row g-3" action={{ url_for(action)}} method="POST">
+
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="event_id" value="{{ event.id }}">
 
-    <table>
-        <tr>
-            <td>
-                <label for="event_summary">Event Name:</label>
-            </td>
-            <td>
-                <input type="text" id="event_summary" name="event_summary" required value="{{event.summary}}"><span style="color: red;"> * </span>
+            <div class="col-md-6">
+                <label for="event_summary" class="form-label">Event Name<span style="color: red;"> * </span></label>
+                <input type="text" class="form-control" id="event_summary" name="event_summary" required value="{{event.summary}}">
                 (Add Rental, Blood Drive, OES as prefix as appropriate)
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="name">Contact Name:</label>
-            </td>
-            <td>
-                <input type="name" id="name" name="name" required value="{{event.contact_name}}"><span style="color: red;"> * </span>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="email">Contact Email:</label>
-            </td>
-            <td>
-                <input type="email" id="email" name="email" value="{{event.contact_email}}"> Helpful, but not required.
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="phone">Contact Phone:</label>
-            </td>
-            <td>
-                <input type="text" id="phone" name="phone" required value="{{event.contact_phone}}"><span style="color: red;"> * </span>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="cost">Cost:</label>
-            </td>
-            <td>
-                <input type="text" id="cost" name="cost" value="{{event.cost}}">
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="date">Date:</label>
-            </td>
-            <td>
-                <input type="date" id="date" name="date" required><span style="color: red;"> * </span>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="start_time">Start Time:</label>
-            </td>
-            <td>
-                <select id="start_time" name="start_time" class="time-picker"></select><span style="color: red;"> * </span>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <label for="end_time">End Time:</label>
-            </td>
-            <td>
-                <select id="end_time" name="end_time" class="time-picker"></select><span style="color: red;"> * </span>
-            </td>
-        </tr>
+            </div>
+            <div class="col-md-6">
+                <label for="name">Contact Name<span style="color: red;"> * </span></label>
+                <input type="name" class="form-control" id="name" name="name" required value="{{event.contact_name}}">
+            </div>
+            <div class="col-md-6">
+                <label for="email" class="form-label">Contact Email:</label>
+                <input type="email" class="form-control" id="email" name="email" value="{{event.contact_email}}"> Helpful, but not required.
+            </div>
+            <div class="col-md-6">
+                <label for="phone" class="form-label">Contact Phone<span style="color: red;"> * </span></label>
+                <input type="text" class="form-control" id="phone" name="phone" required value="{{event.contact_phone}}">
+            </div>
+            <div class="col-md-4">
+                <label for="cost" class="form-label">Cost:</label>
+                <input type="text" class="form-control" id="cost" name="cost" value="{{event.cost}}">
+            </div>
+            <div class="col-md-2">
+                <label for="date" class="form-label">Date<span style="color: red;"> * </span></label>
+                <input type="date" class="form-control" id="date" name="date" required>
+            </div>
+            <div class="col-md-2">
+                <label for="start_time" class="form-label">Start Time<span style="color: red;"> * </span></label>
+                <select id="start_time"  name="start_time" class="time-picker"></select>
+            </div>
+            <div class="col-md-2">
+                <label for="end_time" class="form-label">End Time<span style="color: red;"> * </span></label>
+                <select id="end_time"  name="end_time" class="time-picker"></select>
+            </div>
 
-    </table>
     <span style="color: red;"> * Indicates a required field.</span>
+
+    </br>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </div>
+</form>
 <script>
 
   function setDateInputValue(inputId, dtString) {
@@ -203,7 +176,5 @@
   updateEndTimes(); // Run once on page load
 </script>
 
-    </br>
-    <button type="submit" >Submit</button>
-</form>
+
 {%endblock%}
