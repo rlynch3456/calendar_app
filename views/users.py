@@ -80,7 +80,7 @@ def login():
 
     # After your validation checks:
     login_user(user, remember=remember)
-    return redirect(url_for("main.home")), 200
+    return redirect(url_for("calendar.calendar_view"))
 
 @users_bp.route("/csrf-test", methods=["GET", "POST"])
 def csrf_test():
@@ -100,7 +100,8 @@ def csrf_test():
 @users_bp.route("/logout", methods=["get"])
 def logout():
     logout_user()
-    return render_template("home.html"), 200
+    #return redirect(url_for("calendar.calendar_view")), 200
+    return redirect(url_for("calendar.calendar_view"))
 
 @users_bp.route(
     "/invite",

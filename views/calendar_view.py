@@ -41,7 +41,7 @@ class CustomHTMLCalendar(HTMLCalendar):
 
 
 @calendar_bp.route('/', methods=['GET', 'POST'])
-@login_required
+#@login_required
 def calendar_view():
 
     dotenv.load_dotenv()
