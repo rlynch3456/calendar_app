@@ -15,7 +15,6 @@ class CustomHTMLCalendar(HTMLCalendar):
         self.events = events or {}
         self.highlight_color = highlight_color
 
-        print(f'len(events): {len(self.events)}', flush=True)
     def formatday(self, day, weekday):
         if day == 0:
             return '<td class="noday">&nbsp;</td>'

@@ -106,7 +106,6 @@ def create_app():
 
 @login_manager.unauthorized_handler
 def unauthorized():
-    print("Flask-Login: user is not authenticated")
     return redirect(url_for("users.login"))
 
 @login_manager.user_loader
@@ -137,5 +136,5 @@ if __name__ == "__main__":
     if args.load_sample_data:
         with app.app_context():
             utils.load_sample_data()
-    #print(app.url_map)
+
     app.run(host='127.0.0.1', port=5000, debug=True, use_reloader=False)

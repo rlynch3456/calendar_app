@@ -148,9 +148,6 @@ def list_events():
     statement = statement.order_by(Event.user_id)
     all_events = db.session.execute(statement).scalars().all()
 
-    for event in all_events:
-        print(event.name, event.user_id)
-
     return render_template("events.html", all_events=all_events, view=view)
 
 @events_bp.route("/event_status_change_bulk", methods=["POST"])
@@ -198,7 +195,7 @@ def event_status_change_request():
 
     status = data.get("status")
     event_id = data.get("id")
-    print(data, flush=True)
+
     if not status in VALID_STATUS_CHOICES:
         return jsonify({"error": "Invalid status code"}), 400
 
@@ -224,12 +221,8 @@ def event_status_change():
     else:
         data = request.form
 
-    print(data, flush=True)
-
     status = data.get("status")
-    print(status, flush=True)
     event_id = data.get("id")
-    print(event_id, flush=True)
     if not status in VALID_STATUS_CHOICES:
         return jsonify({"error": "Invalid status code"}), 400
 
@@ -272,7 +265,7 @@ def events_list_mine():
             view = "All Event List"
 
     all_events = db.session.execute(statement).scalars().all()
-    print(type(all_events), flush=True)
+
     return render_template("events.html", all_events=all_events, user_id=current_user.id, view=view)
 
 @events_bp.route("/event_modify", methods=["GET", "POST"])
@@ -284,14 +277,12 @@ def event_modify():
         data = request.form
 
     user_id = current_user.id
-    print(f"{request=}", flush=True)
 
     if request.method == "GET":
         event_id = request.args.get('event_id')
-        print(f"{event_id=}", flush=True)
         statement = db.select(Event).where(Event.id == event_id)
         event = db.session.execute(statement).scalars().first()
-        print(f"{event.dtstart=}", flush=True)
+
         return render_template("event_add_modify.html", event=event, method="Modify", action="events.event_modify")
 
     if request.method == "POST":

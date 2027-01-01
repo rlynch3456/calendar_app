@@ -25,11 +25,10 @@ def event_cancel(event_id = None):
     )
     #statement = db.select(Event).where(Event.id == event_id)
     event = db.session.execute(statement).scalars().first()
-    print(f"{event=}")
+
     # we should not have gotten here otherwise, but always good to check
     if event.status == EventStatus.PENDING_CANCELED:
         url = event.url
-        print(f"{url=}", flush=True)
         cal_event = cal.get_event(url)
         cal.delete_event(cal_event)
         event.status = EventStatus.CANCELED
@@ -50,7 +49,6 @@ def event_cancel(event_id = None):
 def event_modify(event = None):
     data = request.form
     event_id = data.get("event_id")
-    print(f"data={data}", flush=True)
 
     event_id = request.form.get("event_id")
     # get the event and make updates
@@ -58,7 +56,7 @@ def event_modify(event = None):
     event = db.session.execute(statement).scalars().first()
 
     cal_event = cal.get_event(event.url)
-    print(f"{cal_event=}", flush=True)
+
     with cal_event.edit_icalendar_component() as comp:
         if event.previous_dtstart != "":
             del comp["DTSTART"]
@@ -147,8 +145,7 @@ def list_events():
 
     statement = statement.order_by(Event.user_id)
     all_events = db.session.execute(statement).all()
-    for event in all_events:
-        print(f"{event.__str__()}")
+
     return render_template("events_approver.html", all_events=all_events)
 
 @approver_bp.route("/event_curl", methods=["GET", "POST"])

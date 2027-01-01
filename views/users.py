@@ -53,7 +53,7 @@ def user_status():
 
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
-    #print("LOGIN ROUTE REACHED:", request.method, flush=True)
+
     if request.method == "GET":
         return render_template("login.html")
     if request.is_json:
@@ -90,9 +90,6 @@ def csrf_test():
 
         token = generate_csrf()
 
-        print("GET SESSION:", dict(session), flush=True)
-        print("GET TOKEN:", token, flush=True)
-
         return render_template("csrf_test.html", token=token)
 
     return "POST reached successfully"
@@ -126,7 +123,7 @@ def invite_user():
         role = request.form.get(
             "role", "user"
         ).strip().lower()
-        print(email, role, flush=True)
+
         if not email:
             flash("Email address is required.", "danger")
             return redirect(url_for("users.invite_user"))
