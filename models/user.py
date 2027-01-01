@@ -47,6 +47,7 @@ class User(UserMixin, db.Model):
 
 class UserRole(str, enum.Enum):
     ADMIN = 'admin'
+    APPROVER = 'approver'
     USER = 'user'
     GUEST = 'guest'
 

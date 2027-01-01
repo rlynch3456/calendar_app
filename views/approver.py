@@ -11,10 +11,10 @@ from extensions import cal, my_email
 import os
 import hmac
 
-admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+approver_bp = Blueprint("approver", __name__, url_prefix="/approver")
 
-@admin_bp.route("/event_cancel", methods=["GET", "POST"])
-@roles_required(UserRole.ADMIN)
+@approver_bp.route("/event_cancel", methods=["GET", "POST"])
+@roles_required(UserRole.APPROVER, UserRole.ADMIN)
 @login_required
 def event_cancel(event_id = None):
     if event_id is None:
@@ -44,8 +44,8 @@ def event_cancel(event_id = None):
 
         return list_events()
 
-@admin_bp.route("/event_modify", methods=["GET", "POST"])
-@roles_required(UserRole.ADMIN)
+@approver_bp.route("/event_modify", methods=["GET", "POST"])
+@roles_required(UserRole.APPROVER, UserRole.ADMIN)
 @login_required
 def event_modify(event = None):
     data = request.form
@@ -80,8 +80,8 @@ def event_modify(event = None):
     my_email.send_email(event, subject, message, status)
     return list_events()
 
-@admin_bp.route("/event_confirm", methods=["GET", "POST"])
-@roles_required(UserRole.ADMIN)
+@approver_bp.route("/event_confirm", methods=["GET", "POST"])
+@roles_required(UserRole.APPROVER, UserRole.ADMIN)
 @login_required
 def event_confirm(event = None):
     """
@@ -122,8 +122,8 @@ def event_confirm(event = None):
     return list_events()
 
 
-@admin_bp.route("/events", methods=["GET", "POST"])
-@roles_required(UserRole.ADMIN)
+@approver_bp.route("/events", methods=["GET", "POST"])
+@roles_required(UserRole.APPROVER, UserRole.ADMIN)
 @login_required
 def list_events():
     """
@@ -149,11 +149,11 @@ def list_events():
     all_events = db.session.execute(statement).all()
     for event in all_events:
         print(f"{event.__str__()}")
-    return render_template("events_admin.html", all_events=all_events)
+    return render_template("events_approver.html", all_events=all_events)
 
-@admin_bp.route("/event_curl", methods=["GET", "POST"])
-#@roles_required(UserRole.ADMIN)
-#@login_required
+@approver_bp.route("/event_curl", methods=["GET", "POST"])
+@roles_required(UserRole.ADMIN)
+@login_required
 def event_curl():
     auth = request.authorization
     expected_user = os.environ.get("CRON_USER", "")
@@ -170,8 +170,8 @@ def event_curl():
     return "hello from curl!"
 
 
-@admin_bp.route("/event_view", methods=["GET", "POST"])
-@roles_required(UserRole.ADMIN)
+@approver_bp.route("/event_view", methods=["GET", "POST"])
+@roles_required(UserRole.APPROVER, UserRole.ADMIN)
 @login_required
 def event_view():
 

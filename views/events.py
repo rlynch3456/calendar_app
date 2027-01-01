@@ -129,7 +129,7 @@ def event_add():
 
 @events_bp.route("/list", methods=["GET", "POST"])
 @login_required
-@roles_required(UserRole.USER, UserRole.ADMIN)
+@roles_required(UserRole.USER, UserRole.ADMIN, UserRole.APPROVER)
 def list_events():
 
     if request.is_json:
@@ -142,17 +142,19 @@ def list_events():
 
     if user_id_list:
         statement = statement.where(Event.user_id.in_(user_id_list)).where(Event.status != "canceled")
-
+        view = "All Events"
+    else:
+        view = "My Event List"
     statement = statement.order_by(Event.user_id)
     all_events = db.session.execute(statement).scalars().all()
 
     for event in all_events:
         print(event.name, event.user_id)
 
-    return render_template("events.html", all_events=all_events)
+    return render_template("events.html", all_events=all_events, view=view)
 
 @events_bp.route("/event_status_change_bulk", methods=["POST"])
-@roles_required(UserRole.ADMIN)
+@roles_required(UserRole.ADMIN, UserRole.APPROVER)
 def event_status_change_bulk():
 
     """
@@ -187,7 +189,7 @@ def event_status_change_bulk():
     return jsonify({"message": "Event status changed successfully"}), 200
 
 @events_bp.route("/event_status_change_request", methods=["POST"])
-@roles_required(UserRole.GUEST, UserRole.ADMIN)
+@roles_required(UserRole.GUEST, UserRole.ADMIN, UserRole.APPROVER)
 def event_status_change_request():
     if request.is_json:
         data = request.get_json()
@@ -215,7 +217,7 @@ def event_status_change_request():
 
 
 @events_bp.route("/event_status_change", methods=["POST"])
-@roles_required(UserRole.ADMIN)
+@roles_required(UserRole.ADMIN, UserRole.APPROVER)
 def event_status_change():
     if request.is_json:
         data = request.get_json()
@@ -245,29 +247,36 @@ def event_status_change():
 
 
 @events_bp.route("/events_list_mine", methods=["GET", "POST"])
-@roles_required(UserRole.USER, UserRole.ADMIN)
+@roles_required(UserRole.USER, UserRole.ADMIN, UserRole.APPROVER)
 def events_list_mine():
+    #by default, we will only show current user's events
+    view = "My Event List"
 
-
-
-
-
-    statement = (
-        db.select(Event)
-        .where(Event.status != "canceled" )
-        .order_by(Event.id)
-    )
+    if request.method == 'GET':
+        statement = (
+            db.select(Event)
+            .where(Event.user_id == current_user.id)
+            .where(Event.status != "canceled" )
+            .order_by(Event.id)
+        )
     if request.method == 'POST':
+        statement = (
+            db.select(Event)
+            .where(Event.status != "canceled" )
+            .order_by(Event.id)
+        )
         clicked_button = request.form.get('action')
         if clicked_button == 'show_mine':
             statement = statement.where(Event.user_id == current_user.id)
+        else:
+            view = "All Event List"
 
     all_events = db.session.execute(statement).scalars().all()
     print(type(all_events), flush=True)
-    return render_template("events.html", all_events=all_events, user_id=current_user.id)
+    return render_template("events.html", all_events=all_events, user_id=current_user.id, view=view)
 
 @events_bp.route("/event_modify", methods=["GET", "POST"])
-@roles_required(UserRole.USER, UserRole.ADMIN)
+@roles_required(UserRole.USER, UserRole.ADMIN, UserRole.APPROVER)
 def event_modify():
     if request.is_json:
         data = request.get_json()
@@ -306,7 +315,7 @@ def event_modify():
 
         changed = False
         cal_event_changed = False
-        admin_required = False  # only a change in date or time requires admin approval
+        approver_required = False  # only a change in date or time requires admin approval
 
         # let's see if anything changed
         if event.summary != summary and summary != "":
@@ -339,7 +348,7 @@ def event_modify():
                 event.dtstart = start_dt
                 changed = True
                 event.status = "modified"
-                admin_required = True
+                approver_required = True
 
         if end_dt != "":
             if event.dtend != end_dt:
@@ -347,7 +356,7 @@ def event_modify():
                 event.dtend = end_dt
                 changed = True
                 event.status = "modified"
-                admin_required = True
+                approver_required = True
 
         if changed:
             db.session.commit()

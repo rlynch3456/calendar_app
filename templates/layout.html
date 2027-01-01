@@ -33,9 +33,9 @@
                         My Events
                     </a>
                 {%endif%}
-                {% if current_user.role == "admin" %}
-                    <a class="nav-link" href="{{ url_for('admin.list_events') }}">
-                        All Events
+                {% if current_user.role == "approver" or current_user.role == "admin"%}
+                    <a class="nav-link" href="{{ url_for('approver.list_events') }}">
+                        Approvals
                     </a>
                 {% endif %}
                 {% if not current_user.is_authenticated %}

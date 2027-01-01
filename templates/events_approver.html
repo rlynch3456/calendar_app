@@ -39,7 +39,7 @@
                             </span>
                         </td>
                         <td>
-                            <form action="{{ url_for('admin.event_view') }}" method="POST" style="display: inline;">
+                            <form action="{{ url_for('approver.event_view') }}" method="POST" style="display: inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="event_id" value="{{ event.id }}">
                                 <button type="submit" class="btn btn-primary btn-sm">View</button>
